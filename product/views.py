@@ -1,14 +1,21 @@
+from django.db.models import Count
+from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from rest_framework import status
 from .models import Category, Product, Review
-from .serializers import CategorySerializer, ProductSerializer, ReviewSerializer
+from .serializers import (
+    CategorySerializer,
+    CategoryWithCountSerializer,
+    ProductSerializer,
+    ProductWithReviewsSerializer,
+    ReviewSerializer,
+)
 
 
 @api_view(['GET'])
 def category_list_api_view(request):
-    categories = Category.objects.all()
-    serializer = CategorySerializer(categories, many=True)
+    categories = Category.objects.annotate(products_count=Count('products'))
+    serializer = CategoryWithCountSerializer(categories, many=True)
     return Response(data=serializer.data)
 
 
@@ -26,6 +33,13 @@ def category_detail_api_view(request, id):
 def product_list_api_view(request):
     products = Product.objects.all()
     serializer = ProductSerializer(products, many=True)
+    return Response(data=serializer.data)
+
+
+@api_view(['GET'])
+def product_reviews_list_api_view(request):
+    products = Product.objects.prefetch_related('reviews').all()
+    serializer = ProductWithReviewsSerializer(products, many=True)
     return Response(data=serializer.data)
 
 

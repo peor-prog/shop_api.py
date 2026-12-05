@@ -1,3 +1,4 @@
+from django.db.models import Avg
 from rest_framework import serializers
 from .models import Category, Product, Review
 
@@ -6,6 +7,14 @@ class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = '__all__'
+
+
+class CategoryWithCountSerializer(serializers.ModelSerializer):
+    products_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Category
+        fields = ('id', 'name', 'products_count')
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -17,4 +26,17 @@ class ProductSerializer(serializers.ModelSerializer):
 class ReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
-        fields = '__all__'
+        fields = ('id', 'text', 'stars', 'product')
+
+
+class ProductWithReviewsSerializer(serializers.ModelSerializer):
+    reviews = ReviewSerializer(many=True, read_only=True)
+    rating = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = ('id', 'title', 'description', 'price', 'category', 'reviews', 'rating')
+
+    def get_rating(self, obj):
+        avg_rating = obj.reviews.aggregate(avg=Avg('stars'))['avg']
+        return round(avg_rating, 2) if avg_rating is not None else None
